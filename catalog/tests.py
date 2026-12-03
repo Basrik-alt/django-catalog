@@ -7,7 +7,11 @@ from django.contrib import admin
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
+from django.views.generic import View
 
+from blog.models import BlogPost
+
+from . import views
 from .forms import ProductForm
 from .models import Category, Product
 
@@ -136,6 +140,15 @@ class CatalogViewsTests(TestCase):
         self.assertIn(Category, admin.site._registry)
         self.assertIn(Product, admin.site._registry)
 
+    def test_views_use_class_based_controllers(self):
+        for view_class in (
+            views.HomeView,
+            views.ContactsView,
+            views.ProductDetailView,
+            views.ProductCreateView,
+        ):
+            self.assertTrue(issubclass(view_class, View))
+
 
 class ProductFormTests(TestCase):
     """Проверяет валидацию формы товара."""
@@ -208,5 +221,6 @@ class LoadTestDataCommandTests(TestCase):
 
         self.assertEqual(Category.objects.count(), 3)
         self.assertEqual(Product.objects.count(), 6)
+        self.assertEqual(BlogPost.objects.count(), 3)
         self.assertFalse(Category.objects.filter(name="Старая категория").exists())
         self.assertTrue(Product.objects.filter(category__name="Книги").exists())
