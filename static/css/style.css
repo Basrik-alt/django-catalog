@@ -141,6 +141,38 @@ body {
     border: 1px dashed #cbd5e1;
 }
 
+.blog-card-media {
+    background-color: #eef2ff;
+    height: 200px;
+    overflow: hidden;
+}
+
+.blog-card-image {
+    display: block;
+    height: 100%;
+    object-fit: cover;
+    width: 100%;
+}
+
+.blog-card .card-title {
+    min-height: 2.5rem;
+}
+
+.blog-card .card-text {
+    min-height: 4.5rem;
+}
+
+.blog-detail-image {
+    border-radius: 1.25rem;
+    max-height: 420px;
+    object-fit: cover;
+    width: 100%;
+}
+
+.blog-content {
+    color: #334155;
+}
+
 .page-header {
     background: linear-gradient(180deg, #eef2ff 0%, #f6f8fc 100%);
 }

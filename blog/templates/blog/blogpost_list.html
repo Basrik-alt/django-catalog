@@ -1,0 +1,71 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}Блог — Каталог{% endblock %}
+{% block description %}Публикации блога учебного каталога{% endblock %}
+
+{% block content %}
+<section class="page-header py-5">
+    <div class="container py-3">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <h1 class="display-5 fw-bold mb-2">Блог</h1>
+                <p class="lead text-muted mb-0">
+                    Статьи о товарах, выборе и полезных находках для дома.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a class="btn btn-primary btn-lg" href="{% url 'blog:create' %}">
+                    <i class="bi bi-plus-circle me-2"></i>Новая запись
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container py-5">
+    {% if posts %}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        {% for post in posts %}
+        <div class="col">
+            <article class="card blog-card h-100 border-0 shadow-sm overflow-hidden">
+                <div class="blog-card-media">
+                    {% if post.preview %}
+                    <img src="{{ post.preview.url }}" class="blog-card-image" alt="{{ post.title }}">
+                    {% else %}
+                    <div class="product-placeholder">
+                        <i class="bi bi-journal-text"></i>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="card-body p-4 d-flex flex-column">
+                    <h2 class="h5 card-title">{{ post.title }}</h2>
+                    <p class="card-text text-muted flex-grow-1">
+                        {{ post.content|truncatechars:160 }}
+                    </p>
+                    <div class="d-flex align-items-center justify-content-between gap-3 mt-3">
+                        <small class="text-muted">
+                            <i class="bi bi-eye me-1"></i>{{ post.views_count }}
+                        </small>
+                        <a class="btn btn-primary" href="{% url 'blog:detail' post.pk %}">
+                            Читать
+                        </a>
+                    </div>
+                </div>
+            </article>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state text-center p-5 rounded-4">
+        <i class="bi bi-journal-x display-5 text-primary"></i>
+        <h2 class="h4 mt-3">Опубликованных записей пока нет</h2>
+        <p class="text-muted mb-4">
+            Создайте запись и отметьте её как опубликованную, чтобы она появилась в блоге.
+        </p>
+        <a class="btn btn-primary" href="{% url 'blog:create' %}">
+            <i class="bi bi-plus-circle me-2"></i>Создать запись
+        </a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
