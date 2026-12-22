@@ -1,14 +1,20 @@
 {% extends "catalog/base.html" %}
 
-{% block title %}Добавление товара — Каталог{% endblock %}
-{% block description %}Форма добавления нового товара в каталог{% endblock %}
+{% block title %}{% if object %}Редактирование товара{% else %}Добавление товара{% endif %} — Каталог{% endblock %}
+{% block description %}Форма создания и редактирования товара каталога{% endblock %}
 
 {% block content %}
 <section class="page-header py-5">
     <div class="container py-3 text-center">
-        <h1 class="display-5 fw-bold mb-3">Новый товар</h1>
+        <h1 class="display-5 fw-bold mb-3">
+            {% if object %}Редактирование товара{% else %}Новый товар{% endif %}
+        </h1>
         <p class="lead text-muted mb-0">
+            {% if object %}
+            Измените данные товара и сохраните изменения.
+            {% else %}
             Заполните форму — товар сразу появится в каталоге.
+            {% endif %}
         </p>
     </div>
 </section>
@@ -81,9 +87,11 @@
 
                         <div class="d-flex flex-column flex-sm-row gap-3">
                             <button type="submit" class="btn btn-primary btn-lg px-4">
-                                <i class="bi bi-check2-circle me-2"></i>Сохранить товар
+                                <i class="bi bi-check2-circle me-2"></i>
+                                {% if object %}Сохранить изменения{% else %}Сохранить товар{% endif %}
                             </button>
-                            <a class="btn btn-outline-secondary btn-lg px-4" href="{% url 'catalog:home' %}">
+                            <a class="btn btn-outline-secondary btn-lg px-4"
+                               href="{% if object %}{% url 'catalog:product_detail' object.pk %}{% else %}{% url 'catalog:home' %}{% endif %}">
                                 Отмена
                             </a>
                         </div>

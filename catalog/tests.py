@@ -12,7 +12,7 @@ from django.views.generic import View
 from blog.models import BlogPost
 
 from . import views
-from .forms import ProductForm
+from .forms import FORBIDDEN_WORDS, ProductForm
 from .models import Category, Product
 
 
@@ -80,6 +80,14 @@ class CatalogViewsTests(TestCase):
         self.assertContains(response, self.product.description)
         self.assertContains(response, "79990,00")
         self.assertContains(response, self.category.name)
+        self.assertContains(
+            response,
+            reverse("catalog:product_update", args=[self.product.pk]),
+        )
+        self.assertContains(
+            response,
+            reverse("catalog:product_delete", args=[self.product.pk]),
+        )
 
     def test_product_detail_page_returns_404_for_unknown_product(self):
         response = self.client.get(
@@ -136,6 +144,72 @@ class CatalogViewsTests(TestCase):
         self.assertIn("category", form.errors)
         self.assertIn("price", form.errors)
 
+    def test_product_update_page_shows_form(self):
+        response = self.client.get(
+            reverse("catalog:product_update", args=[self.product.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "catalog/product_form.html")
+        self.assertIsInstance(response.context["form"], ProductForm)
+
+    def test_product_update_saves_and_redirects_to_detail(self):
+        response = self.client.post(
+            reverse("catalog:product_update", args=[self.product.pk]),
+            {
+                "name": "Ноутбук Aurora 15",
+                "description": "Обновлённое описание ноутбука.",
+                "category": self.category.pk,
+                "price": "82990.00",
+            },
+            follow=True,
+        )
+
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.name, "Ноутбук Aurora 15")
+        self.assertEqual(self.product.description, "Обновлённое описание ноутбука.")
+        self.assertEqual(self.product.price, Decimal("82990.00"))
+        self.assertRedirects(
+            response,
+            reverse("catalog:product_detail", args=[self.product.pk]),
+        )
+        self.assertContains(response, "успешно обновлён")
+
+    def test_product_update_with_forbidden_word_shows_error(self):
+        response = self.client.post(
+            reverse("catalog:product_update", args=[self.product.pk]),
+            {
+                "name": "Казино Aurora 15",
+                "description": "Обновлённое описание ноутбука.",
+                "category": self.category.pk,
+                "price": "82990.00",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.name, "Ноутбук Aurora 14")
+        self.assertIn("name", response.context["form"].errors)
+
+    def test_product_delete_page_shows_confirmation(self):
+        response = self.client.get(
+            reverse("catalog:product_delete", args=[self.product.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "catalog/product_confirm_delete.html")
+        self.assertContains(response, self.product.name)
+
+    def test_product_delete_removes_product_and_redirects_home(self):
+        response = self.client.post(
+            reverse("catalog:product_delete", args=[self.product.pk]),
+            follow=True,
+        )
+
+        self.assertRedirects(response, reverse("catalog:home"))
+        self.assertFalse(Product.objects.filter(pk=self.product.pk).exists())
+        self.assertContains(response, "удалён из каталога")
+
     def test_models_are_registered_in_admin(self):
         self.assertIn(Category, admin.site._registry)
         self.assertIn(Product, admin.site._registry)
@@ -146,6 +220,8 @@ class CatalogViewsTests(TestCase):
             views.ContactsView,
             views.ProductDetailView,
             views.ProductCreateView,
+            views.ProductUpdateView,
+            views.ProductDeleteView,
         ):
             self.assertTrue(issubclass(view_class, View))
 
@@ -179,7 +255,21 @@ class ProductFormTests(TestCase):
         for field_name in ("name", "description", "category", "price"):
             self.assertIn(field_name, form.errors)
 
-    def test_price_must_be_positive(self):
+    def test_negative_price_is_rejected_with_clear_message(self):
+        form = ProductForm(
+            data={
+                "name": "Плед Soft Home",
+                "description": "Мягкий плед для дома.",
+                "category": self.category.pk,
+                "price": "-10.00",
+            }
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("price", form.errors)
+        self.assertIn("отрицательной", form.errors["price"][0])
+
+    def test_zero_price_is_allowed(self):
         form = ProductForm(
             data={
                 "name": "Плед Soft Home",
@@ -189,8 +279,50 @@ class ProductFormTests(TestCase):
             }
         )
 
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_forbidden_word_in_name_is_rejected_case_insensitive(self):
+        for word in FORBIDDEN_WORDS:
+            with self.subTest(word=word):
+                form = ProductForm(
+                    data={
+                        "name": f"Товар {word.upper()}",
+                        "description": "Обычное описание товара.",
+                        "category": self.category.pk,
+                        "price": "100.00",
+                    }
+                )
+
+                self.assertFalse(form.is_valid())
+                self.assertIn("name", form.errors)
+
+    def test_forbidden_word_in_description_is_rejected(self):
+        form = ProductForm(
+            data={
+                "name": "Обычный товар",
+                "description": "Здесь написано слово Казино в описании.",
+                "category": self.category.pk,
+                "price": "100.00",
+            }
+        )
+
         self.assertFalse(form.is_valid())
-        self.assertIn("price", form.errors)
+        self.assertIn("description", form.errors)
+
+    def test_form_fields_have_bootstrap_styles(self):
+        form = ProductForm()
+
+        for field_name in ("name", "description", "image", "price"):
+            with self.subTest(field=field_name):
+                self.assertIn(
+                    "form-control",
+                    form.fields[field_name].widget.attrs["class"],
+                )
+
+        self.assertIn(
+            "form-select",
+            form.fields["category"].widget.attrs["class"],
+        )
 
     def test_name_must_not_be_too_short(self):
         form = ProductForm(
