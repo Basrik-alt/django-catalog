@@ -3,6 +3,7 @@
 from django.test import TestCase
 from django.urls import reverse
 
+from .forms import BlogPostForm
 from .models import BlogPost
 
 
@@ -173,3 +174,15 @@ class BlogUrlTests(TestCase):
         self.assertEqual(reverse("blog:detail", args=[1]), "/blogs/1/")
         self.assertEqual(reverse("blog:update", args=[1]), "/blogs/1/update/")
         self.assertEqual(reverse("blog:delete", args=[1]), "/blogs/1/delete/")
+
+
+class BlogPostFormTests(TestCase):
+    """Проверяет стилизацию формы блога."""
+
+    def test_checkbox_is_styled_as_form_element(self):
+        form = BlogPostForm()
+
+        self.assertIn(
+            "form-check-input",
+            form.fields["is_published"].widget.attrs["class"],
+        )
